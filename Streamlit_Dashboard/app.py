@@ -30,7 +30,38 @@ st.set_page_config(
 # ─────────────────────────────────────────
 st.markdown("""
 <style>
-    .main { background-color: #f4f6f9; }
+    /* ── Force Light Mode on ALL devices / browsers ── */
+    html, body,
+    [data-testid="stAppViewContainer"],
+    [data-testid="stApp"],
+    [data-testid="stMain"],
+    [data-testid="block-container"],
+    .main {
+        background-color: #f4f6f9 !important;
+        color: #1a1a2e !important;
+    }
+    /* Sidebar dark blue background */
+    [data-testid="stSidebar"],
+    [data-testid="stSidebarContent"] {
+        background-color: #1B3A6B !important;
+    }
+    [data-testid="stSidebar"] label,
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] span,
+    [data-testid="stSidebar"] div {
+        color: white !important;
+    }
+    /* Sidebar toggle arrow — always visible & styled */
+    [data-testid="collapsedControl"] {
+        display: flex !important;
+        visibility: visible !important;
+        background-color: #1B3A6B !important;
+        border-radius: 0 8px 8px 0 !important;
+        top: 50% !important;
+    }
+    [data-testid="collapsedControl"] svg {
+        fill: white !important;
+    }
     .dashboard-header {
         background: linear-gradient(90deg, #1B3A6B, #2563a8);
         color: white; padding: 18px 24px;
@@ -82,14 +113,7 @@ st.markdown("""
 # ─────────────────────────────────────────
 @st.cache_data
 def load_data():
-    df = pd.read_csv(r"Streamlit_Dashboard/portfolio_data.csv", parse_dates=["Date"])
-    # Rename CSV columns to match dashboard expectations
-    df.rename(columns={
-        "CustomerMapping.CustomerMapping": "Particulars",
-        "ProductMapping.Custom":           "ItemDetails",
-    }, inplace=True)
-    # VchBillNo not present — create a synthetic order key from Date + Particulars
-    df["VchBillNo"] = df["Date"].dt.strftime("%Y%m%d") + "_" + df["Particulars"]
+    df = pd.read_excel(r"D:\Vinayak_Technoplast_Project\Streamlit\PORTFOLIO.xlsx", parse_dates=["Date"])
     str_cols = ['VchBillNo','Particulars','ItemDetails',
                 'Unit','MonthName','DayName','Category']
     for col in str_cols:
