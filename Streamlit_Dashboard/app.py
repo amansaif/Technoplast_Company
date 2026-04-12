@@ -82,7 +82,7 @@ st.markdown("""
 # ─────────────────────────────────────────
 @st.cache_data
 def load_data():
-    df = pd.read_csv("portfolio_data.csv", parse_dates=["Date"])
+    df = pd.read_csv(r"Streamlit_Dashboard/portfolio_data.csv", parse_dates=["Date"])
     # Rename CSV columns to match dashboard expectations
     df.rename(columns={
         "CustomerMapping.CustomerMapping": "Particulars",
