@@ -10,6 +10,7 @@
 #   Run: streamlit run app.py
 # ============================================================
 
+import os
 import streamlit as st
 import pandas as pd
 import plotly.express as px
@@ -109,13 +110,28 @@ st.markdown("""
 
 # ─────────────────────────────────────────
 #  LOAD DATA
-#  Supports both single month and full year CSV
 # ─────────────────────────────────────────
 @st.cache_data
 def load_data():
-    df = pd.read_csv(r"Streamlit_Dashboard/portfolio_data.csv", parse_dates=["Date"])
-    str_cols = ['VchBillNo','Particulars','ItemDetails',
-                'Unit','MonthName','DayName','Category']
+    # os.path.dirname(__file__) — script ke saath wali directory use karo
+    # Ye Streamlit Cloud AND local dono par kaam karta hai
+    base_dir = os.path.dirname(os.path.abspath(__file__))
+    csv_path  = os.path.join(base_dir, "portfolio_data.csv")
+    df = pd.read_csv(csv_path, parse_dates=["Date"])
+
+    # CSV ke anonymised column names → dashboard ke expected names
+    df.rename(columns={
+        "CustomerMapping.CustomerMapping": "Particulars",
+        "ProductMapping.Custom":           "ItemDetails",
+    }, inplace=True)
+
+    # VchBillNo CSV mein nahi hai — Date + Customer se synthetic key banate hain
+    df["VchBillNo"] = (
+        df["Date"].dt.strftime("%Y%m%d") + "_" + df["Particulars"].astype(str)
+    )
+
+    str_cols = ["VchBillNo", "Particulars", "ItemDetails",
+                "Unit", "MonthName", "DayName", "Category"]
     for col in str_cols:
         if col in df.columns:
             df[col] = df[col].astype(str)
@@ -124,15 +140,15 @@ def load_data():
 df = load_data()
 
 # Date info for header
-date_min = df["Date"].min().strftime("%b %Y")
-date_max = df["Date"].max().strftime("%b %Y")
+date_min    = df["Date"].min().strftime("%b %Y")
+date_max    = df["Date"].max().strftime("%b %Y")
 data_period = f"{date_min} – {date_max}"
 
 
 # ─────────────────────────────────────────
 #  SESSION STATE
 # ─────────────────────────────────────────
-for key in ["sel_customer","sel_product","sel_category","sel_unit","sel_day"]:
+for key in ["sel_customer", "sel_product", "sel_category", "sel_unit", "sel_day"]:
     if key not in st.session_state:
         st.session_state[key] = None
 
@@ -159,9 +175,9 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("**Month**")
     month_order = ["Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Jan","Feb","Mar"]
-    all_months = [m for m in month_order if m in df["MonthName"].unique().tolist()]
-    sel_months = st.multiselect("", all_months, default=all_months,
-                                 label_visibility="collapsed", key="f_month")
+    all_months  = [m for m in month_order if m in df["MonthName"].unique().tolist()]
+    sel_months  = st.multiselect("", all_months, default=all_months,
+                                  label_visibility="collapsed", key="f_month")
 
     st.markdown("---")
     st.markdown("**Customer** *(type to search)*")
@@ -178,7 +194,7 @@ with st.sidebar:
 
     st.markdown("---")
     if st.button("🔄 Reset All Filters", use_container_width=True):
-        for key in ["sel_customer","sel_product","sel_category","sel_unit","sel_day"]:
+        for key in ["sel_customer", "sel_product", "sel_category", "sel_unit", "sel_day"]:
             st.session_state[key] = None
         st.rerun()
 
@@ -202,11 +218,11 @@ if sel_units:     fdf = fdf[fdf["Unit"].isin(sel_units)]
 
 # Apply click filters
 cdf = fdf.copy()
-if st.session_state.sel_customer:  cdf = cdf[cdf["Particulars"] == st.session_state.sel_customer]
-if st.session_state.sel_product:   cdf = cdf[cdf["ItemDetails"] == st.session_state.sel_product]
-if st.session_state.sel_category:  cdf = cdf[cdf["Category"]    == st.session_state.sel_category]
-if st.session_state.sel_unit:      cdf = cdf[cdf["Unit"]         == st.session_state.sel_unit]
-if st.session_state.sel_day:       cdf = cdf[cdf["DayName"]      == st.session_state.sel_day]
+if st.session_state.sel_customer: cdf = cdf[cdf["Particulars"] == st.session_state.sel_customer]
+if st.session_state.sel_product:  cdf = cdf[cdf["ItemDetails"] == st.session_state.sel_product]
+if st.session_state.sel_category: cdf = cdf[cdf["Category"]    == st.session_state.sel_category]
+if st.session_state.sel_unit:     cdf = cdf[cdf["Unit"]         == st.session_state.sel_unit]
+if st.session_state.sel_day:      cdf = cdf[cdf["DayName"]      == st.session_state.sel_day]
 
 
 # ─────────────────────────────────────────
@@ -215,11 +231,11 @@ if st.session_state.sel_day:       cdf = cdf[cdf["DayName"]      == st.session_s
 def to_cr(v):   return f"₹ {v/10000000:.2f} Cr"
 def to_lakh(v): return f"₹ {v/100000:.2f} L"
 
-BLUE   = "#1B3A6B"
-RED    = "#e74c3c"
-GREEN  = "#16a34a"
-AMBER  = "#d97706"
-LBLUE  = "#60a5fa"
+BLUE  = "#1B3A6B"
+RED   = "#e74c3c"
+GREEN = "#16a34a"
+AMBER = "#d97706"
+LBLUE = "#60a5fa"
 
 
 # ─────────────────────────────────────────
@@ -233,11 +249,11 @@ st.markdown(f"""
 
 # Active filter banner
 active = []
-if st.session_state.sel_customer:  active.append(f"Customer: <b>{st.session_state.sel_customer}</b>")
-if st.session_state.sel_product:   active.append(f"Product: <b>{st.session_state.sel_product}</b>")
-if st.session_state.sel_category:  active.append(f"Category: <b>{st.session_state.sel_category}</b>")
-if st.session_state.sel_unit:      active.append(f"Unit: <b>{st.session_state.sel_unit}</b>")
-if st.session_state.sel_day:       active.append(f"Day: <b>{st.session_state.sel_day}</b>")
+if st.session_state.sel_customer: active.append(f"Customer: <b>{st.session_state.sel_customer}</b>")
+if st.session_state.sel_product:  active.append(f"Product: <b>{st.session_state.sel_product}</b>")
+if st.session_state.sel_category: active.append(f"Category: <b>{st.session_state.sel_category}</b>")
+if st.session_state.sel_unit:     active.append(f"Unit: <b>{st.session_state.sel_unit}</b>")
+if st.session_state.sel_day:      active.append(f"Day: <b>{st.session_state.sel_day}</b>")
 if active:
     st.markdown(f"""
     <div class="filter-banner">
@@ -257,10 +273,10 @@ avg_ord    = order_vals.mean() if len(order_vals) > 0 else 0
 
 c1, c2, c3, c4 = st.columns(4)
 cards = [
-    (c1, "#1B3A6B", "Total Revenue",    to_cr(total_rev),    "Full period"),
-    (c2, "#16a34a", "Total Customers",  str(total_cust),     "Unique buyers"),
-    (c3, "#d97706", "Total Orders",     f"{total_ord:,}",    "Unique vouchers"),
-    (c4, "#dc2626", "Avg Order Value",  to_lakh(avg_ord),    "Per voucher"),
+    (c1, "#1B3A6B", "Total Revenue",   to_cr(total_rev),   "Full period"),
+    (c2, "#16a34a", "Total Customers", str(total_cust),    "Unique buyers"),
+    (c3, "#d97706", "Total Orders",    f"{total_ord:,}",   "Unique vouchers"),
+    (c4, "#dc2626", "Avg Order Value", to_lakh(avg_ord),   "Per voucher"),
 ]
 for col, color, label, value, sub in cards:
     with col:
@@ -287,10 +303,10 @@ with col_l:
 
     top_cust = (fdf.groupby("Particulars")["Amount"]
                 .sum().sort_values(ascending=False).head(10).reset_index())
-    top_cust.columns = ["Customer","Revenue"]
-    top_cust["Revenue_Cr"] = (top_cust["Revenue"]/10000000).round(2)
-    top_cust["Label"] = top_cust["Revenue_Cr"].apply(lambda x: f"₹{x:.2f} Cr")
-    top_cust["Color"] = top_cust["Customer"].apply(
+    top_cust.columns = ["Customer", "Revenue"]
+    top_cust["Revenue_Cr"] = (top_cust["Revenue"] / 10000000).round(2)
+    top_cust["Label"]      = top_cust["Revenue_Cr"].apply(lambda x: f"₹{x:.2f} Cr")
+    top_cust["Color"]      = top_cust["Customer"].apply(
         lambda x: RED if x == st.session_state.sel_customer else BLUE)
 
     fig_cust = go.Figure(go.Bar(
@@ -300,7 +316,7 @@ with col_l:
         hovertemplate="<b>%{y}</b><br>Revenue: %{text}<extra></extra>"
     ))
     fig_cust.update_layout(
-        height=370, margin=dict(l=0,r=120,t=10,b=10),
+        height=370, margin=dict(l=0, r=120, t=10, b=10),
         xaxis_title="Revenue (₹ Cr)", yaxis_title="",
         yaxis=dict(categoryorder="total ascending"),
         plot_bgcolor="white", paper_bgcolor="white",
@@ -310,7 +326,7 @@ with col_l:
 
     ev_cust = st.plotly_chart(fig_cust, use_container_width=True,
                                on_select="rerun", key="chart_cust")
-    if ev_cust and ev_cust.get("selection",{}).get("points"):
+    if ev_cust and ev_cust.get("selection", {}).get("points"):
         clicked = ev_cust["selection"]["points"][0].get("y")
         if clicked:
             if st.session_state.sel_customer == clicked:
@@ -321,30 +337,28 @@ with col_l:
             st.rerun()
 
     # ── CUSTOMER PRODUCTS PANEL ──────────────────────────────
-    # Jab customer click karo — neeche uske products dikhte hain
     if st.session_state.sel_customer:
         cust_name = st.session_state.sel_customer
 
-        # Us customer ka product data
         cust_prod_df = (
             fdf[fdf["Particulars"] == cust_name]
             .groupby("ItemDetails")
             .agg(
-                Revenue  = ("Amount","sum"),
-                Qty      = ("Qty","sum"),
-                Orders   = ("VchBillNo","nunique"),
-                AvgPrice = ("Price","mean")
+                Revenue  = ("Amount",    "sum"),
+                Qty      = ("Qty",       "sum"),
+                Orders   = ("VchBillNo", "nunique"),
+                AvgPrice = ("Price",     "mean")
             )
             .sort_values("Revenue", ascending=False)
             .reset_index()
         )
-        cust_prod_df["Revenue_L"]  = (cust_prod_df["Revenue"]/100000).round(2)
-        cust_prod_df["AvgPrice"]   = cust_prod_df["AvgPrice"].round(2)
-        cust_prod_df["Rev_Label"]  = cust_prod_df["Revenue_L"].apply(lambda x: f"₹{x:.2f}L")
+        cust_prod_df["Revenue_L"] = (cust_prod_df["Revenue"] / 100000).round(2)
+        cust_prod_df["AvgPrice"]  = cust_prod_df["AvgPrice"].round(2)
+        cust_prod_df["Rev_Label"] = cust_prod_df["Revenue_L"].apply(lambda x: f"₹{x:.2f}L")
 
         total_cust_rev = cust_prod_df["Revenue"].sum()
         n_products     = len(cust_prod_df)
-        n_orders_cust  = fdf[fdf["Particulars"]==cust_name]["VchBillNo"].nunique()
+        n_orders_cust  = fdf[fdf["Particulars"] == cust_name]["VchBillNo"].nunique()
 
         st.markdown(f"""
         <div class="product-panel">
@@ -364,9 +378,7 @@ with col_l:
             </div>
         </div>""", unsafe_allow_html=True)
 
-        # Products bar chart
         top_cust_prods = cust_prod_df.head(10)
-
         fig_cp = go.Figure(go.Bar(
             x=top_cust_prods["Revenue_L"],
             y=top_cust_prods["ItemDetails"],
@@ -374,7 +386,7 @@ with col_l:
             text=top_cust_prods["Rev_Label"],
             textposition="outside",
             marker_color=GREEN,
-            customdata=top_cust_prods[["Qty","Orders","AvgPrice"]].values,
+            customdata=top_cust_prods[["Qty", "Orders", "AvgPrice"]].values,
             hovertemplate=(
                 "<b>%{y}</b><br>"
                 "Revenue: %{text}<br>"
@@ -384,8 +396,8 @@ with col_l:
             )
         ))
         fig_cp.update_layout(
-            height=min(80 + len(top_cust_prods)*36, 400),
-            margin=dict(l=0,r=100,t=8,b=8),
+            height=min(80 + len(top_cust_prods) * 36, 400),
+            margin=dict(l=0, r=100, t=8, b=8),
             xaxis_title="Revenue (₹ Lakhs)", yaxis_title="",
             yaxis=dict(categoryorder="total ascending"),
             plot_bgcolor="white", paper_bgcolor="white", font=dict(size=10)
@@ -393,28 +405,26 @@ with col_l:
         fig_cp.update_xaxes(showgrid=True, gridcolor="#f0f0f0")
         st.plotly_chart(fig_cp, use_container_width=True, key="chart_cust_prod")
 
-        # Products detail table
         with st.expander(f"📋 Full product list — {cust_name} ({n_products} products)"):
             display_df = cust_prod_df[
-                ["ItemDetails","Revenue_L","Qty","Orders","AvgPrice"]
+                ["ItemDetails", "Revenue_L", "Qty", "Orders", "AvgPrice"]
             ].copy()
-            display_df.columns = ["Product","Revenue (₹L)","Total Qty","Orders","Avg Price (₹)"]
-            display_df["Revenue (₹L)"] = display_df["Revenue (₹L)"].apply(lambda x: f"₹{x:.2f}L")
+            display_df.columns = ["Product", "Revenue (₹L)", "Total Qty", "Orders", "Avg Price (₹)"]
+            display_df["Revenue (₹L)"]  = display_df["Revenue (₹L)"].apply(lambda x: f"₹{x:.2f}L")
             display_df["Avg Price (₹)"] = display_df["Avg Price (₹)"].apply(lambda x: f"₹{x:.2f}")
-            display_df["Total Qty"] = display_df["Total Qty"].apply(lambda x: f"{x:,.0f}")
+            display_df["Total Qty"]     = display_df["Total Qty"].apply(lambda x: f"{x:,.0f}")
             st.dataframe(display_df, use_container_width=True, hide_index=True)
 
 
 with col_r:
-    # Category Donut — clickable
     st.markdown('<div class="section-title">Revenue by Category</div>',
                 unsafe_allow_html=True)
     st.markdown('<div class="click-hint">👆 Click a slice to filter</div>',
                 unsafe_allow_html=True)
 
     cat_df = cdf.groupby("Category")["Amount"].sum().reset_index()
-    cat_df.columns = ["Category","Revenue"]
-    cat_df["Revenue_Cr"] = (cat_df["Revenue"]/10000000).round(2)
+    cat_df.columns = ["Category", "Revenue"]
+    cat_df["Revenue_Cr"] = (cat_df["Revenue"] / 10000000).round(2)
     cat_df["Color"] = cat_df["Category"].apply(
         lambda x: RED if x == st.session_state.sel_category
         else (BLUE if x == "Raw Material" else LBLUE))
@@ -426,22 +436,22 @@ with col_r:
         hovertemplate="<b>%{label}</b><br>₹%{value:.2f} Cr · %{percent}<extra></extra>"
     ))
     fig_donut.update_layout(
-        height=215, margin=dict(l=0,r=0,t=5,b=0),
+        height=215, margin=dict(l=0, r=0, t=5, b=0),
         showlegend=True,
         legend=dict(orientation="h", yanchor="bottom", y=-0.28),
         paper_bgcolor="white", clickmode="event+select"
     )
     ev_donut = st.plotly_chart(fig_donut, use_container_width=True,
                                 on_select="rerun", key="chart_donut")
-    if ev_donut and ev_donut.get("selection",{}).get("points"):
+    if ev_donut and ev_donut.get("selection", {}).get("points"):
         pts = ev_donut["selection"]["points"]
         if pts:
             clicked = pts[0].get("label")
             if clicked:
-                st.session_state.sel_category = None if st.session_state.sel_category == clicked else clicked
+                st.session_state.sel_category = (
+                    None if st.session_state.sel_category == clicked else clicked)
                 st.rerun()
 
-    # Unit-wise — clickable
     st.markdown('<div class="section-title">Unit-wise Revenue</div>',
                 unsafe_allow_html=True)
     st.markdown('<div class="click-hint">👆 Click a bar to filter</div>',
@@ -449,8 +459,8 @@ with col_r:
 
     unit_df = (cdf.groupby("Unit")["Amount"]
                .sum().sort_values(ascending=True).reset_index())
-    unit_df.columns = ["Unit","Revenue"]
-    unit_df["Revenue_Cr"] = (unit_df["Revenue"]/10000000).round(2)
+    unit_df.columns = ["Unit", "Revenue"]
+    unit_df["Revenue_Cr"] = (unit_df["Revenue"] / 10000000).round(2)
     unit_df["Color"] = unit_df["Unit"].apply(
         lambda x: RED if x == st.session_state.sel_unit else BLUE)
 
@@ -461,7 +471,7 @@ with col_r:
         hovertemplate="<b>%{y}</b><br>Revenue: %{text}<extra></extra>"
     ))
     fig_unit.update_layout(
-        height=205, margin=dict(l=0,r=90,t=5,b=10),
+        height=205, margin=dict(l=0, r=90, t=5, b=10),
         xaxis_title="Revenue (₹ Cr)", yaxis_title="",
         plot_bgcolor="white", paper_bgcolor="white",
         font=dict(size=11), clickmode="event+select"
@@ -469,12 +479,13 @@ with col_r:
     fig_unit.update_xaxes(showgrid=True, gridcolor="#f0f0f0")
     ev_unit = st.plotly_chart(fig_unit, use_container_width=True,
                                on_select="rerun", key="chart_unit")
-    if ev_unit and ev_unit.get("selection",{}).get("points"):
+    if ev_unit and ev_unit.get("selection", {}).get("points"):
         pts = ev_unit["selection"]["points"]
         if pts:
             clicked = pts[0].get("y")
             if clicked:
-                st.session_state.sel_unit = None if st.session_state.sel_unit == clicked else clicked
+                st.session_state.sel_unit = (
+                    None if st.session_state.sel_unit == clicked else clicked)
                 st.rerun()
 
 
@@ -484,10 +495,10 @@ with col_r:
 st.markdown('<div class="section-title">Total Revenue by Month</div>',
             unsafe_allow_html=True)
 
-monthly = (cdf.groupby(["Year","Month","MonthName"])["Amount"]
-           .sum().reset_index().sort_values(["Year","Month"]))
+monthly = (cdf.groupby(["Year", "Month", "MonthName"])["Amount"]
+           .sum().reset_index().sort_values(["Year", "Month"]))
 monthly["MonthYear"] = monthly["MonthName"] + " " + monthly["Year"].astype(str)
-monthly["Revenue_L"] = (monthly["Amount"]/100000).round(2)
+monthly["Revenue_L"] = (monthly["Amount"] / 100000).round(2)
 
 fig_trend = go.Figure()
 fig_trend.add_trace(go.Scatter(
@@ -500,7 +511,7 @@ fig_trend.add_trace(go.Scatter(
     hovertemplate="<b>%{x}</b><br>Revenue: ₹%{y:.2f}L<extra></extra>"
 ))
 fig_trend.update_layout(
-    height=270, margin=dict(l=0,r=0,t=20,b=10),
+    height=270, margin=dict(l=0, r=0, t=20, b=10),
     xaxis_title="Month", yaxis_title="Revenue (₹ Lakhs)",
     plot_bgcolor="white", paper_bgcolor="white", font=dict(size=11)
 )
@@ -522,10 +533,10 @@ with col_p:
 
     top_prod = (fdf.groupby("ItemDetails")["Amount"]
                 .sum().sort_values(ascending=False).head(10).reset_index())
-    top_prod.columns = ["Product","Revenue"]
-    top_prod["Revenue_L"] = (top_prod["Revenue"]/100000).round(1)
-    top_prod["Label"] = top_prod["Revenue_L"].apply(lambda x: f"₹{x:.1f}L")
-    top_prod["Color"] = top_prod["Product"].apply(
+    top_prod.columns = ["Product", "Revenue"]
+    top_prod["Revenue_L"] = (top_prod["Revenue"] / 100000).round(1)
+    top_prod["Label"]     = top_prod["Revenue_L"].apply(lambda x: f"₹{x:.1f}L")
+    top_prod["Color"]     = top_prod["Product"].apply(
         lambda x: RED if x == st.session_state.sel_product else GREEN)
 
     fig_prod = go.Figure(go.Bar(
@@ -535,7 +546,7 @@ with col_p:
         hovertemplate="<b>%{y}</b><br>Revenue: %{text}<extra></extra>"
     ))
     fig_prod.update_layout(
-        height=340, margin=dict(l=0,r=80,t=10,b=10),
+        height=340, margin=dict(l=0, r=80, t=10, b=10),
         xaxis_title="Revenue (₹ Lakhs)", yaxis_title="",
         yaxis=dict(categoryorder="total ascending"),
         plot_bgcolor="white", paper_bgcolor="white",
@@ -544,7 +555,7 @@ with col_p:
     fig_prod.update_xaxes(showgrid=True, gridcolor="#f0f0f0")
     ev_prod = st.plotly_chart(fig_prod, use_container_width=True,
                                on_select="rerun", key="chart_prod")
-    if ev_prod and ev_prod.get("selection",{}).get("points"):
+    if ev_prod and ev_prod.get("selection", {}).get("points"):
         clicked = ev_prod["selection"]["points"][0].get("y")
         if clicked:
             if st.session_state.sel_product == clicked:
@@ -563,9 +574,9 @@ with col_d:
     day_order = ["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"]
     day_avg = (cdf.groupby("DayName")["Amount"]
                .mean().reindex(day_order).dropna().reset_index())
-    day_avg.columns = ["Day","Avg_Revenue"]
-    day_avg["Revenue_L"] = (day_avg["Avg_Revenue"]/100000).round(2)
-    day_avg["Color"] = day_avg["Day"].apply(
+    day_avg.columns = ["Day", "Avg_Revenue"]
+    day_avg["Revenue_L"] = (day_avg["Avg_Revenue"] / 100000).round(2)
+    day_avg["Color"]     = day_avg["Day"].apply(
         lambda x: RED if x == st.session_state.sel_day else AMBER)
 
     fig_day = go.Figure(go.Bar(
@@ -576,7 +587,7 @@ with col_d:
         hovertemplate="<b>%{x}</b><br>Avg Revenue: ₹%{y:.2f}L<extra></extra>"
     ))
     fig_day.update_layout(
-        height=340, margin=dict(l=0,r=0,t=20,b=10),
+        height=340, margin=dict(l=0, r=0, t=20, b=10),
         xaxis_title="", yaxis_title="Avg Revenue (₹ L)",
         plot_bgcolor="white", paper_bgcolor="white",
         font=dict(size=10), clickmode="event+select"
@@ -585,10 +596,11 @@ with col_d:
     fig_day.update_yaxes(showgrid=True, gridcolor="#f0f0f0")
     ev_day = st.plotly_chart(fig_day, use_container_width=True,
                               on_select="rerun", key="chart_day")
-    if ev_day and ev_day.get("selection",{}).get("points"):
+    if ev_day and ev_day.get("selection", {}).get("points"):
         clicked = ev_day["selection"]["points"][0].get("x")
         if clicked:
-            st.session_state.sel_day = None if st.session_state.sel_day == clicked else clicked
+            st.session_state.sel_day = (
+                None if st.session_state.sel_day == clicked else clicked)
             st.rerun()
 
 
@@ -599,24 +611,24 @@ st.markdown("---")
 st.markdown('<div class="section-title">Key Business Insights</div>',
             unsafe_allow_html=True)
 
-rev_all   = fdf["Amount"].sum()
-top2_rev  = fdf.groupby("Particulars")["Amount"].sum().nlargest(2).sum()
-top2_pct  = (top2_rev/rev_all*100) if rev_all > 0 else 0
-raw_rev   = fdf[fdf["Category"]=="Raw Material"]["Amount"].sum()
-raw_pct   = (raw_rev/rev_all*100) if rev_all > 0 else 0
-top_cname = fdf.groupby("Particulars")["Amount"].sum().idxmax() if len(fdf) > 0 else "N/A"
-top_pname = fdf.groupby("ItemDetails")["Amount"].sum().idxmax() if len(fdf) > 0 else "N/A"
-peak_month= (fdf.groupby(["Year","Month","MonthName"])["Amount"].sum()
-             .reset_index().sort_values("Amount",ascending=False)
-             .iloc[0] if len(fdf) > 0 else None)
+rev_all    = fdf["Amount"].sum()
+top2_rev   = fdf.groupby("Particulars")["Amount"].sum().nlargest(2).sum()
+top2_pct   = (top2_rev / rev_all * 100) if rev_all > 0 else 0
+raw_rev    = fdf[fdf["Category"] == "Raw Material"]["Amount"].sum()
+raw_pct    = (raw_rev / rev_all * 100) if rev_all > 0 else 0
+top_cname  = fdf.groupby("Particulars")["Amount"].sum().idxmax() if len(fdf) > 0 else "N/A"
+top_pname  = fdf.groupby("ItemDetails")["Amount"].sum().idxmax()  if len(fdf) > 0 else "N/A"
+peak_month = (fdf.groupby(["Year", "Month", "MonthName"])["Amount"].sum()
+              .reset_index().sort_values("Amount", ascending=False)
+              .iloc[0] if len(fdf) > 0 else None)
 
-i1,i2,i3,i4 = st.columns(4)
+i1, i2, i3, i4 = st.columns(4)
 with i1: st.metric("Revenue Concentration", f"{top2_pct:.1f}%",
                     delta="Top 2 customers ⚠️", delta_color="inverse")
 with i2: st.metric("Raw Material Share", f"{raw_pct:.1f}%",
                     delta="of total revenue")
 with i3: st.metric("Top Customer",
-                    top_cname.split()[0]+"..." if len(top_cname)>14 else top_cname)
+                    top_cname.split()[0] + "..." if len(top_cname) > 14 else top_cname)
 with i4:
     if peak_month is not None:
         st.metric("Peak Month",
