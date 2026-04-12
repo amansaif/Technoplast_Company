@@ -113,7 +113,7 @@ st.markdown("""
 # ─────────────────────────────────────────
 @st.cache_data
 def load_data():
-    df = pd.read_excel("Streamlit_Dashboard/portfolio_data.csv", parse_dates=["Date"])
+    df = pd.read_csv(r"Streamlit_Dashboard/portfolio_data.csv", parse_dates=["Date"])
     str_cols = ['VchBillNo','Particulars','ItemDetails',
                 'Unit','MonthName','DayName','Category']
     for col in str_cols:
