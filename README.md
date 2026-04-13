@@ -72,7 +72,7 @@ The project uses **1 full year of real transactional sales data (2024–2025)** 
 |----------|---------|
 | Format | Microsoft Excel (`.xlsx`) — Tally ERP Export |
 | Provided by | Vinayak Technoplast via Industry Mentor |
-| Period | Full Year — April 2024 to March 2025 |
+| Period | Full Year — April 2025 to March 2026 |
 | Monthly Files | 12 files combined for complete analysis |
 
 ### Dataset Structure (Columns)
