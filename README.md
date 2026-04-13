@@ -188,10 +188,10 @@ Phase 6 → Business Insight Generation
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/your-username/vinayak-technoplast-sales-analysis.git
+git clone [https://github.com/amansaif/Technoplast_Company.git]
 
 # 2. Navigate to project folder
-cd vinayak-technoplast-sales-analysis
+cd Technoplast_Company
 
 # 3. Install dependencies
 pip install -r requirements.txt
@@ -219,6 +219,7 @@ matplotlib
 seaborn
 openpyxl
 jupyter
+Streamlit
 ```
 
 ### .gitignore (important — data privacy)
